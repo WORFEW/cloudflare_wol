@@ -2,6 +2,7 @@ const $ = (s) => document.querySelector(s);
 const editor = $("#editor"),
   f = editor.elements,
   dialog = $("dialog");
+const sessionKey = "wol.token";
 let token = "",
   editing = null,
   timer,
@@ -34,6 +35,11 @@ function tab(name) {
 }
 function logout() {
   token = "";
+  try {
+    sessionStorage.removeItem(sessionKey);
+  } catch {
+    // 浏览器禁用存储时只使用页面内存。
+  }
   revision++;
   dialog.close();
   $("#login").reset();
@@ -44,6 +50,7 @@ function logout() {
   $("#history").replaceChildren();
 }
 async function api(route, body) {
+  const requestToken = token;
   const res = await fetch("/api/pc/" + route, {
     method: body ? "POST" : "GET",
     cache: "no-store",
@@ -56,7 +63,7 @@ async function api(route, body) {
     signal: AbortSignal.timeout(10000),
   });
   if (res.status === 401) {
-    logout();
+    if (requestToken === token) logout();
     throw Error("密钥无效，请重新输入");
   }
   const data = await res.json();
@@ -224,12 +231,18 @@ async function refresh() {
       }),
     );
     if (!x.logs.length) $("#history").textContent = "暂无操作记录";
-    if ($("#login").hidden === false) {
+    if ($("nav").hidden) {
+      try {
+        sessionStorage.setItem(sessionKey, token);
+      } catch {
+        notify("浏览器禁用了会话存储，刷新后需重新登录");
+      }
       $("#login").hidden = true;
       $("nav").hidden = false;
       tab("home");
     }
   } catch (e) {
+    if ($("nav").hidden) $("#login").hidden = false;
     $("#agent").textContent = "刷新失败，当前显示上次数据";
     notify(e.message);
   }
@@ -241,6 +254,22 @@ $("#login").onsubmit = (e) => {
   refresh();
 };
 setInterval(() => {
-  if (token && !document.hidden && !busy && $("#login").hidden) refresh();
+  if (token && !document.hidden && !busy && !$("nav").hidden) refresh();
 }, 5000);
-window.addEventListener("pagehide", logout);
+function restoreSession() {
+  try {
+    token = sessionStorage.getItem(sessionKey) || "";
+  } catch {
+    return;
+  }
+  if (token) {
+    $("#login").hidden = true;
+    refresh();
+  } else if (!$("nav").hidden) {
+    logout();
+  }
+}
+restoreSession();
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) restoreSession();
+});
