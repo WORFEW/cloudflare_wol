@@ -1,6 +1,7 @@
 services:
   wol-agent:
-    build: .
+    image: wol-agent:local
+    pull_policy: never
     restart: unless-stopped
     network_mode: host
     cap_add: [NET_RAW]

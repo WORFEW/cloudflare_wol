@@ -10,11 +10,14 @@ chmod 600 .env
 编辑 .env，将 WORKER_URL 设为 Worker 的 HTTPS 根地址，TOKEN 与 Worker Secret 完全一致，勿添加 Bearer 前缀。默认使用上海时区。以下命令在 wol_agent 目录执行。
 
 ```sh
-docker compose up -d --build
+docker build -t wol-agent:local .
+docker compose up -d
 docker compose logs -f wol-agent
 ```
 
-也可打开 Docker 管理界面的容器日志页。Python 通过 Loguru 向标准输出打印中文日志，无应用日志文件、条数上限或数据卷。Docker 自行保存输出并按每个文件 10 MB、最多 3 个文件轮转。需要逐次 Ping 和 HTTP 耗时时将 LOG_LEVEL 改为 DEBUG。修改环境变量后执行 docker compose up -d --force-recreate。前台启动用 docker compose up --build，停止并移除容器用 docker compose down。
+Compose 只使用本地镜像 `wol-agent:local`。首次部署或更新代码、依赖、Dockerfile 后，先运行上面的构建命令，成功后再启动容器。仅修改 .env 时，执行 `docker compose up -d --force-recreate` 即可。前台启动用 `docker compose up`，停止并移除容器用 `docker compose down`。
+
+也可打开 Docker 管理界面的容器日志页。Python 通过 Loguru 向标准输出打印中文日志，无应用日志文件、条数上限或数据卷。Docker 自行保存输出并按每个文件 10 MB、最多 3 个文件轮转。需要逐次 Ping 和 HTTP 耗时时将 LOG_LEVEL 改为 DEBUG。
 
 ## 工作流程
 
