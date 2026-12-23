@@ -5,7 +5,23 @@ services:
     restart: unless-stopped
     network_mode: host
     cap_add: [NET_RAW]
-    env_file: .env
+    environment:
+      # 在 Dockge 中填写以下两项，不要将真实密钥提交到仓库。
+      WORKER_URL: "https://your-worker.example.com"
+      TOKEN: ""
+      # 可选 HTTP 代理，例如 http://127.0.0.1:7890，留空或删除此项则直连。
+      proxy: ""
+      LOG_LEVEL: "INFO"
+      TZ: "Asia/Shanghai"
+      MAX_CONCURRENCY: "20"
+      # 超时和间隔均以秒为单位。
+      PING_TIMEOUT: "1"
+      PING_INTERVAL: "0.2"
+      DEVICE_TIMEOUT: "10"
+      POLL_INTERVAL: "5"
+      HTTP_TIMEOUT: "10"
+      WOL_PACKETS: "3"
+      WOL_INTERVAL: "0.2"
     logging:
       driver: json-file
       options:

@@ -2,12 +2,9 @@
 
 先按照 ../cf/README.md 部署 Worker。选择与目标电脑处于同一广播域且持续运行的 Linux 主机，安装 Docker 和 Compose。仅启动一个 Agent。
 
-```sh
-cp .env.example .env
-chmod 600 .env
-```
+在 Dockge 的 Compose 编辑器中粘贴 docker-compose.yml，直接修改 environment 下的 WORKER_URL 和 TOKEN。填写 Worker 的 HTTPS 根地址和与 Worker Secret 相同的密钥，勿添加 Bearer 前缀。无需创建 .env。密钥会明文保存在 Dockge 的项目配置中，请勿将填入密钥的文件提交到 GitHub。
 
-编辑 .env，将 WORKER_URL 设为 Worker 的 HTTPS 根地址，TOKEN 与 Worker Secret 完全一致，勿添加 Bearer 前缀。默认使用上海时区。以下命令在 wol_agent 目录执行。
+在服务器的 wol_agent 目录执行第一条命令构建镜像，然后在 Dockge 中部署。若使用命令行管理，在本地部署用的 docker-compose.yml 中填写同样的配置，再执行以下命令。
 
 ```sh
 docker build -t wol-agent:local .
@@ -15,9 +12,13 @@ docker compose up -d
 docker compose logs -f wol-agent
 ```
 
-Compose 只使用本地镜像 `wol-agent:local`。首次部署或更新代码、依赖、Dockerfile 后，先运行上面的构建命令，成功后再启动容器。仅修改 .env 时，执行 `docker compose up -d --force-recreate` 即可。前台启动用 `docker compose up`，停止并移除容器用 `docker compose down`。
+Compose 只使用本地镜像 `wol-agent:local`。首次部署或更新代码、依赖、Dockerfile 后，先运行上面的构建命令，成功后再启动容器。仅修改 environment 时，在 Dockge 中重新部署或执行 `docker compose up -d --force-recreate` 即可。前台启动用 `docker compose up`，停止并移除容器用 `docker compose down`。
 
 也可打开 Docker 管理界面的容器日志页。Python 通过 Loguru 向标准输出打印中文日志，无应用日志文件、条数上限或数据卷。Docker 自行保存输出并按每个文件 10 MB、最多 3 个文件轮转。需要逐次 Ping 和 HTTP 耗时时将 LOG_LEVEL 改为 DEBUG。
+
+## 可选代理
+
+在 Dockge 的 environment 中设置小写 `proxy: "http://127.0.0.1:7890"`，即可让 Agent 通过 HTTP 代理访问 Cloudflare。当前使用 Linux host 网络，127.0.0.1 指向 Docker 宿主机。若代理在其他设备上，请填写该设备的局域网地址。留空 `proxy: ""` 或删除这一项即可直连。局域网 Ping 和 WOL 不经过代理。
 
 ## 工作流程
 

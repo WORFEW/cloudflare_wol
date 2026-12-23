@@ -9,6 +9,14 @@ from services.wol import magic
 
 
 class AgentTest(unittest.IsolatedAsyncioTestCase):
+    def test_optional_proxy(self):
+        for proxy in (None, "http://127.0.0.1:7890"):
+            with patch.object(cloudflare, "PROXY", proxy), patch.object(cloudflare, "TOKEN", "test"), \
+                    patch("services.cloudflare.httpx.AsyncClient") as create:
+                cloudflare.client()
+                self.assertEqual(create.call_args.kwargs["proxy"], proxy)
+                self.assertFalse(create.call_args.kwargs["trust_env"])
+
     async def test_http_retry(self):
         for path in ("health", "round/start", "round/sync", "claim", "wol-report"):
             requests = []

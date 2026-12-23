@@ -5,13 +5,14 @@ import httpx
 from loguru import logger
 from tenacity import retry, wait_fixed, stop_after_attempt
 
-from config import URL, TOKEN, HTTP_TIMEOUT
+from config import URL, TOKEN, HTTP_TIMEOUT, PROXY
 
 
 def client():
     return httpx.AsyncClient(
         headers={"Authorization": "Bearer " + TOKEN},
         timeout=HTTP_TIMEOUT,
+        proxy=PROXY,
         trust_env=False,
     )
 

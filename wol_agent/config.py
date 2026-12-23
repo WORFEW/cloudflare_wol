@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 
 URL = os.getenv("WORKER_URL", "").rstrip("/")
 TOKEN = os.getenv("TOKEN")
+PROXY = os.getenv("proxy", "").strip() or None
 LIMIT = int(os.getenv("MAX_CONCURRENCY", "20"))
 PING = float(os.getenv("PING_TIMEOUT", "1"))
 INTERVAL = float(os.getenv("PING_INTERVAL", ".2"))
