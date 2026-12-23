@@ -1,0 +1,9 @@
+*
+!main.py
+!requirements.txt
+
+!config.py
+!services/
+!core/
+!models/
+**/__pycache__
