@@ -122,7 +122,7 @@ for (const item of document.querySelectorAll("[data-tab]"))
   item.onclick = () => tab(item.dataset.tab);
 
 function card(d, now, live) {
-  const { device_id, request_id } = d;
+  const { device_id } = d;
   const active = ["pending", "waking"].includes(d.wake_status);
   const status = !d.enabled
     ? "已禁用"
@@ -168,13 +168,6 @@ function card(d, now, live) {
             : "等待检测"),
       ),
     );
-    row.append(
-      button(
-        "取消唤醒",
-        () => change("wake/cancel", { device_id, request_id }),
-        "red",
-      ),
-    );
   } else {
     row.append(
       button("编辑", () => edit(d), "link"),
@@ -192,8 +185,8 @@ function card(d, now, live) {
       wake.disabled = live && d.status === "online";
       row.append(wake);
     }
+    box.append(row);
   }
-  box.append(row);
   return box;
 }
 async function refresh() {

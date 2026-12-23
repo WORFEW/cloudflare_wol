@@ -31,14 +31,13 @@ curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
 | POST /api/pc/delete | device_id |
 | POST /api/pc/enable | device_id、enabled 布尔值 |
 | POST /api/pc/wake | device_id，可选 request_id，重试请复用同一 UUID |
-| POST /api/pc/wake/cancel | device_id、request_id |
 | GET /api/agent/health | 检查 Worker 和 Durable Object |
 | POST /api/agent/round/start | agent_id 固定为 agent-001，round_id 使用 UUID |
 | POST /api/agent/round/sync | 轮次、配置版本和所有启用设备的检测结果 |
 | POST /api/agent/claim | agent_id、round_id、device_id、request_id、grant_id |
 | POST /api/agent/wol-report | 同领取字段，另传 wol_send_success 和 error |
 
-单个 Durable Object 使用同步事务。轮次重试记录保留约 1 小时，请求及授权约 24 小时，在新轮次开始时清理。每分钟允许创建 20 个新开机任务。一次授权仅能在 30 秒内领取一次，领取响应丢失时跳过本次发送。取消不能撤回已领取并开始执行的发包操作。授权时即计次并开始 120 秒冷却，第三次后再观察 120 秒，检测异常继续等待，确认离线才失败。
+单个 Durable Object 使用同步事务。轮次重试记录保留约 1 小时，请求及授权约 24 小时，在新轮次开始时清理。每分钟允许创建 20 个新开机任务。一次授权仅能在 30 秒内领取一次，领取响应丢失时跳过本次发送。任务结束后才能编辑、删除或禁用设备。授权时即计次并开始 120 秒冷却，第三次后再观察 120 秒，检测异常继续等待，确认离线才失败。
 
 本地开发可在 cf/.dev.vars 中填写 TOKEN 后执行 npm run dev。运行 npm test 测试状态机。在 Python 环境装好 ../wol_agent/requirements.txt 后，运行 node integration.mjs 联调临时本地 Worker 与 Agent，模拟 Ping 和 UDP 发送。
 

@@ -120,7 +120,7 @@ export function run(db, path, b, ms) {
       };
       if (path === "pc/add") s.devices.push(item);
       else {
-        check(!active(d), "请先取消唤醒", 409);
+        check(!active(d), "请等待唤醒任务结束后再操作", 409);
         s.devices[s.devices.indexOf(d)] = item;
       }
       s.version++;
@@ -128,7 +128,7 @@ export function run(db, path, b, ms) {
       return save(item);
     }
     if (path === "pc/delete" || path === "pc/enable") {
-      check(!active(d), "请先取消唤醒", 409);
+      check(!active(d), "请等待唤醒任务结束后再操作", 409);
       if (path === "pc/delete") s.devices.splice(s.devices.indexOf(d), 1);
       else {
         check(typeof b.enabled === "boolean");
@@ -142,18 +142,6 @@ export function run(db, path, b, ms) {
       log(d, path === "pc/delete" ? "删除电脑" : d.enabled ? "启用" : "禁用");
       s.version++;
       return save({ ok: true });
-    }
-    if (path === "pc/wake/cancel") {
-      check(
-        b.request_id === d.request_id && id(b.request_id),
-        "请求已变更",
-        409,
-      );
-      if (active(d)) {
-        d.wake_status = "cancelled";
-        log(d, "取消唤醒");
-      }
-      return save(d);
     }
     if (path === "pc/wake") {
       const key = b.request_id ?? uuid();

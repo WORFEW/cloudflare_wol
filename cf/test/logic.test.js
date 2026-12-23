@@ -70,7 +70,7 @@ test("轮次幂等、完整性及冲突", () => {
   assert.deepEqual(sync(2, "offline", r), grant);
   assert.throws(() => sync(3, "online", r));
   assert.throws(() => sync(3, "offline", old));
-  api("pc/wake/cancel", grant);
+  assert.equal(sync(4, "online").wake_status, "completed");
   assert.throws(() => api("agent/claim", grant, 4));
 });
 test("单次领取、重复上报、禁用设备、配置版本", () => {
