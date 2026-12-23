@@ -14,7 +14,7 @@ docker compose logs -f wol-agent
 
 Compose 只使用本地镜像 `wol-agent:local`。首次部署或更新代码、依赖、Dockerfile 后，先运行上面的构建命令，成功后再启动容器。仅修改 environment 时，在 Dockge 中重新部署或执行 `docker compose up -d --force-recreate` 即可。前台启动用 `docker compose up`，停止并移除容器用 `docker compose down`。
 
-也可打开 Docker 管理界面的容器日志页。Python 通过 Loguru 向标准输出打印中文日志，无应用日志文件、条数上限或数据卷。Docker 自行保存输出并按每个文件 10 MB、最多 3 个文件轮转。需要逐次 Ping 和 HTTP 耗时时将 LOG_LEVEL 改为 DEBUG。
+也可打开 Docker 管理界面的容器日志页。Python 通过 Loguru 向标准输出打印中文日志，无应用日志文件、条数上限或数据卷。Docker 自行保存输出并按每个文件 5 MB、最多 2 个文件轮转。需要逐次 Ping 和 HTTP 耗时时将 LOG_LEVEL 改为 DEBUG。
 
 ## 可选代理
 
