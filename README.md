@@ -4,6 +4,12 @@
 
 [系统设计](./完整设计文档.md) · [Worker 部署与 API](./cloudflare_wol_console/README.md) · [Agent 部署与日志](./wol_agent/README.md) · [Compose 配置](./wol_agent/docker-compose.yml)
 
+## 手机控制台预览
+
+<p align="center">
+  <img src="./screenshots/mobile-dashboard.jpg" width="300" alt="手机控制台「我的电脑」页面，显示 Agent 在线、两台电脑的在线状态和开机按钮">
+</p>
+
 ## 工作原理
 
 ```mermaid

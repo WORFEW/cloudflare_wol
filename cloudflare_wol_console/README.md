@@ -2,9 +2,15 @@
 
 [项目首页](../README.md) · [系统设计](../完整设计文档.md) · [Agent 部署](../wol_agent/README.md) · [接口清单](#接口)
 
-## 通过 GitHub 和 Cloudflare 后台部署
-
 本项目把手机页面、API 和 Durable Object 一起部署到一个 Cloudflare Worker。整个仓库可以放在 GitHub，Cloudflare 只需在 `cloudflare_wol_console` 目录执行部署。局域网里的 [Python Agent](../wol_agent/README.md) 单独在 Linux 主机上运行。
+
+## 手机控制台预览
+
+<p align="center">
+  <img src="../screenshots/mobile-dashboard.jpg" width="300" alt="手机控制台「我的电脑」页面，显示 Agent 在线、两台电脑的在线状态和开机按钮">
+</p>
+
+## 通过 GitHub 和 Cloudflare 后台部署
 
 已有 Worker 时，直接查看第 2 步的「已有 Worker」或第 3 步的密钥设置。只更新代码时，参见[后续更新](#后续更新)。
 
