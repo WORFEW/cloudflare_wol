@@ -12,7 +12,7 @@ from models.round import Round, create_round
 from core.cloudflare_sdk import CloudflareSDK
 
 MAX_CONCURRENCY = int(os.getenv("MAX_CONCURRENCY", "20"))
-POLL_INTERVAL = float(os.getenv("POLL_INTERVAL", "5"))
+POLL_INTERVAL = float(os.getenv("POLL_INTERVAL", "10"))
 
 
 class Wol:

@@ -2,19 +2,21 @@
 
 用手机浏览器查看家里电脑的在线状态，点击「开机」远程唤醒电脑。你需要一个 Cloudflare Worker 和一台留在家里、持续运行的 Linux 主机。家里无需固定公网 IP，也无需在路由器上配置端口转发。
 
-[Worker 部署与 API](./cf/README.md) · [Agent 部署与日志](./wol_agent/README.md) · [Compose 配置](./wol_agent/docker-compose.yml)
+[系统设计](./完整设计文档.md) · [Worker 部署与 API](./cf/README.md) · [Agent 部署与日志](./wol_agent/README.md) · [Compose 配置](./wol_agent/docker-compose.yml)
 
 ## 工作原理
 
-```text
-手机浏览器 ── HTTPS ──▶ Cloudflare Worker ◀── HTTPS 主动轮询 ── 局域网 Agent
-                       页面、API、设备状态                       │
-                                                     Ping 检测 / WOL 广播
-                                                              ▼
-                                                           目标电脑
+```mermaid
+flowchart LR
+    Phone["手机控制台"] -->|HTTPS| Worker["Cloudflare Worker"]
+    Worker --> Storage["Durable Object · SQLite"]
+    Agent["Linux Agent"] -->|HTTPS 主动轮询| Worker
+    Agent -->|Ping 检测与 WOL 广播| PC["目标电脑"]
 ```
 
 手机提交开机请求后，Worker 通过 Durable Object 保存任务。Agent 主动获取设备列表，用 Ping 检测每台电脑，再将状态同步到云端。只有确认设备离线并领取到云端授权后，Agent 才会向局域网广播 WOL 魔术包。后续检测收到 Ping 回复，页面才会显示「在线」。
+
+**多久能看到状态变化？** Agent 完成检测和上报后默认等待 **10 秒**，再开始下一次同步。手机控制台在前台空闲时每 **5 秒**读取一次云端状态。距上次成功同步满 **30 秒**时，页面提示状态过期。刷新页面不会让 Agent 提前开始检测。
 
 ## 部署前准备
 
@@ -50,7 +52,7 @@ cd wol_agent
 docker build -t wol-agent:local .
 ```
 
-打开 [docker-compose.yml](./wol_agent/docker-compose.yml)，在已有的 `environment` 中修改以下项。其余配置可先保留默认值。
+在 Dockge 编辑器或服务器的部署副本中修改 [docker-compose.yml](./wol_agent/docker-compose.yml) 现有的 `environment`。其余配置可先保留默认值，详见 [Agent 环境变量](./wol_agent/README.md#环境变量)。
 
 | 变量           | 怎么填                                               |
 | -------------- | ---------------------------------------------------- |
@@ -103,10 +105,10 @@ docker compose logs -f wol-agent
 | 容器找不到 `wol-agent:local` | 在运行容器的主机上进入源码的 `wol_agent/` 目录，执行第二步的构建命令                            |
 | Agent 未同步或状态过期         | 页面距上次同步满 30 秒就会提示过期。查看容器日志，核对 `WORKER_URL`、`TOKEN` 和大写 `PROXY` |
 | 电脑开着却显示离线             | 在 Agent 主机上执行 `ping -c 4 192.168.1.50`（替换为目标电脑的 IP）。若无回复，检查 Windows 防火墙的 ICMPv4 入站规则和网络隔离设置 |
-| 显示检测异常                   | 查看日志中的异常堆栈，检查 Ping 权限和 `DEVICE_TIMEOUT` 是否足够完成整组检测                    |
+| 显示检测异常                   | 查看 Agent 的检测警告，检查 Ping 权限和 `DEVICE_TIMEOUT` 是否足够完成整组检测                    |
 | 魔术包已发送，电脑仍未启动     | 核对网卡 MAC、广播地址和广播域，再检查主板唤醒设置及关机后的网卡供电                              |
 
-需要逐次查看 Ping 和 HTTP 耗时时，将 `LOG_LEVEL` 改为 `DEBUG` 并重新创建容器。更多排查命令见 [Worker 健康检查](./cf/README.md#常见问题) 和 [Agent 日志说明](./wol_agent/README.md)。
+需要逐次查看 Ping 和 HTTP 耗时时，将 `LOG_LEVEL` 改为 `DEBUG` 并重新创建容器。更多排查命令见 [Worker 健康检查](./cf/README.md#常见问题) 和 [Agent 日志说明](./wol_agent/README.md#运行日志)。
 
 ## 更新与维护
 

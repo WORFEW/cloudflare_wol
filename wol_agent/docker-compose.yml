@@ -26,7 +26,7 @@ services:
       # 建议大于 4 × PING_TIMEOUT + 3 × PING_INTERVAL，为启动 Ping 进程留出余量。
       DEVICE_TIMEOUT: "10"
       # 本轮检测、唤醒和上报结束后，到下一轮开始前的等待时间（秒），须大于 0。
-      POLL_INTERVAL: "5"
+      POLL_INTERVAL: "10"
       # 每次 HTTP 请求的超时上限（秒），须大于 0。含首次最多尝试 3 次，重试间隔 3 秒。
       HTTP_TIMEOUT: "10"
       # 每次领取授权后发送的魔术包数量，填正整数。

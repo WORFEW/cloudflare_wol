@@ -1,5 +1,7 @@
 # 远程开机控制台
 
+[项目首页](../README.md) · [系统设计](../完整设计文档.md) · [Agent 部署](../wol_agent/README.md) · [接口清单](#接口)
+
 ## 通过 GitHub 和 Cloudflare 后台部署
 
 本项目把手机页面、API 和 Durable Object 一起部署到一个 Cloudflare Worker。整个仓库可以放在 GitHub，Cloudflare 只需在 `cf` 目录执行部署。局域网里的 [Python Agent](../wol_agent/README.md) 单独在 Linux 主机上运行。
@@ -85,9 +87,37 @@ environment:
 
 1. 在 Dockge 日志中确认出现「全量同步成功」。尚未添加电脑时显示「共 0 台」也表示连接正常。
 2. 在手机端确认 **Agent 在线**，点击 **添加电脑**。填写固定局域网 IP、支持 WOL 的网卡 MAC 和广播地址。页面按 /24 推算广播地址，其他网段请自行更正。
-3. 先让电脑保持开机，确认下一轮检测显示在线。再关机，等页面显示离线后点击 **开机**。Agent 发包后，页面需等 Ping 成功才显示在线。
+3. Windows 电脑需要允许来自 Agent 的 ICMPv4 回显请求。先让电脑保持开机，确认下一轮检测显示在线。再关机，等页面显示离线后点击 **开机**。Agent 发包后，页面需等 Ping 成功才显示在线。
 
-页面每 5 秒刷新，30 秒未同步会提示状态过期。操作日志保留最近 100 条。手机密钥保存在当前标签页的 sessionStorage，刷新时自动验证。浏览器恢复标签页时可能同时恢复会话，共用设备请主动退出。
+## 页面状态与登录
+
+- 页面在已登录、标签页可见且空闲时，每 5 秒查询一次 `/api/pc/status`。Agent 完成本轮工作后默认等待 10 秒再开始检测，页面查询不会触发新一轮检测。
+- 首页显示 Agent 在线状态和最近同步时间。距上次全量同步满 30 秒，Agent 显示「未同步」，已启用设备显示「状态过期」。设置页隐藏内部 Agent 标识和轮次编号，接口仍返回 `round_seq`。
+- 手机登录成功后，输入的共享密钥保存在当前标签页的 `sessionStorage`，键为 `wol.token`。刷新页面时自动读取并重新验证。每次 API 请求均校验 `Authorization`，退出登录或当前密钥返回 401 时清除会话。共用设备请主动退出。
+
+## 云端存储
+
+在 Cloudflare 的 [Durable Objects](https://dash.cloudflare.com/?to=/:account/workers/durable-objects) 中选择本项目 `Home` 类的命名空间，打开 **Data Studio**，按名称输入小写 `home`，查看 `records` 表。`HOME` 是 [wrangler.toml](./wrangler.toml) 中的绑定名。详见 [Data Studio 使用说明](https://developers.cloudflare.com/durable-objects/observability/data-studio/)。
+
+| 记录 | 内容与保留时间 |
+| --- | --- |
+| `state` | 长期保存设备、唤醒状态、轮次计数和最近 100 条操作日志 |
+| `round:*` | 轮次快照和同步响应，约 1 小时 |
+| `wake:*` | 开机请求的去重记录，约 24 小时 |
+| `grant:*` | 授权、领取和结果上报记录，最后一次写入后约 24 小时 |
+
+每次处理 `/api/agent/round/start` 时，云端在事务中清理过期记录。Agent 停止轮询时清理也会暂停。轮次计数独立保存在 `state` 中，清理临时记录不会重置计数。
+
+在 Data Studio 中可用以下只读查询核对已分配序号、已提交序号和最近同步时间。首次成功同步前，最近同步时间可能为空。
+
+```sql
+SELECT
+    json_extract(data, '$.seq') AS allocated_seq,
+    json_extract(data, '$.committed') AS committed_seq,
+    datetime(json_extract(data, '$.last_sync'), 'unixepoch') AS last_sync_utc
+FROM records
+WHERE key = 'state';
+```
 
 ## 后续更新
 
@@ -153,7 +183,22 @@ curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
 | POST /api/agent/claim | agent_id、round_id、device_id、request_id、grant_id |
 | POST /api/agent/wol-report | 同领取字段，另传 wol_send_success 和 error |
 
-单个 Durable Object 使用同步事务。轮次重试记录保留约 1 小时，请求及授权约 24 小时，在新轮次开始时清理。每分钟允许创建 20 个新开机任务。一次授权仅能在 30 秒内领取一次，领取响应丢失时跳过本次发送。任务结束后才能编辑、删除或禁用设备。授权时即计次并开始 120 秒冷却，第三次后再观察 120 秒，检测异常继续等待，确认离线才失败。
+### 请求与授权规则
 
-本地开发可在 cf/.dev.vars 中填写 TOKEN 后执行 npm run dev。运行 npm test 测试状态机。在 Python 环境装好 ../wol_agent/requirements.txt 后，运行 node integration.mjs 联调临时本地 Worker 与 Agent，模拟 Ping 和 UDP 发送。
+- 同一设备已有活动任务时，新的开机请求复用该任务。所有设备合计每 60 秒最多创建 20 个新任务。任务结束前无法编辑、删除或禁用该设备。
+- 每次云端授权即计为一次尝试，开始 120 秒冷却。授权须在 30 秒内领取且只能成功领取一次。即使领取响应丢失，重试也不会重新发放该授权。
+- 第三次授权后再观察 120 秒。后续检测在线则完成，观察期满且确认离线才失败，检测异常则继续等待。一次授权默认发送 3 个包，与最多 3 次授权分开计数。
+- 轮次和配置版本由云端校验。完整请求示例及重复提交处理见 [系统设计](../完整设计文档.md)。
 
+## 本地开发与测试
+
+在 `cf/` 目录执行以下命令。联调前请用同一终端的 `python` 安装 [Agent 依赖](../wol_agent/requirements.txt)。脚本启动临时本地 Worker，模拟 Ping 和 UDP，不向真实设备发包。
+
+```sh
+npm ci
+npm test
+python -m pip install -r ../wol_agent/requirements.txt
+node integration.mjs
+```
+
+需要在本地浏览器调试时，在 `cf/.dev.vars` 中配置测试用的 `TOKEN`，再执行 `npm run dev`。请勿提交该文件。
