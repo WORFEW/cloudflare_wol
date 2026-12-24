@@ -164,6 +164,7 @@ class Wol:
         logger.info(f"局域网唤醒服务启动，轮询间隔 {interval} 秒")
         while True:
             started = monotonic()
+            logger.info("开始同步")
             try:
                 await cls.run_round(sdk=sdk)
             except Exception as e:
