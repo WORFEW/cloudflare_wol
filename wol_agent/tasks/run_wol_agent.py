@@ -12,7 +12,7 @@ from loguru import logger
 
 from managements.wol_managements.device import DEVICE_TIMEOUT, PING_INTERVAL
 from managements.wol_managements.wol import MAX_CONCURRENCY, POLL_INTERVAL, Wol
-from core.cloudflare_sdk import HTTP_TIMEOUT, CloudflareSDK
+from core.cloudflare_sdk import HTTP_TIMEOUT
 from core.ping_tool import PING_TIMEOUT
 from core.wol_tool import WOL_INTERVAL, WOL_PACKETS
 
@@ -73,13 +73,12 @@ def init_logger() -> None:
 
 async def main() -> None:
     """
-    校验配置，启动轮询并在退出时关闭会话、写完日志
+    校验配置，启动轮询并在退出时写完日志
     """
     validate_environment()
     init_logger()
     try:
-        async with CloudflareSDK.init_session() as session:
-            await Wol.run_agent(sdk=CloudflareSDK(session=session))
+        await Wol.run_agent()
     finally:
         await logger.complete()
 

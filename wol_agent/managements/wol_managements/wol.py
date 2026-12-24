@@ -152,11 +152,9 @@ class Wol:
     @classmethod
     async def run_agent(
         cls,
-        sdk: CloudflareSDK,
     ) -> None:
         """
-        循环执行设备同步，每轮结束后等待指定时间再开始下一轮
-        :param sdk: 各轮共用的 Worker 接口客户端
+        循环执行设备同步，每轮独立创建并关闭 HTTP 会话
         """
         interval = POLL_INTERVAL
         logger.info(f"局域网唤醒服务启动，轮询间隔 {interval} 秒")
@@ -164,7 +162,8 @@ class Wol:
             started = monotonic()
             logger.info("开始执行同步")
             try:
-                await cls.run_round(sdk=sdk)
+                async with CloudflareSDK.init_session() as session:
+                    await cls.run_round(sdk=CloudflareSDK(session=session))
             except Exception as e:
                 message: str = f"同步执行失败，异常原因：{e}"
                 logger.exception(message)
