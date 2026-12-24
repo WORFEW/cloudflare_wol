@@ -197,7 +197,6 @@ async function refresh() {
     const live = x.timestamp - x.last_sync < 30;
     $("#agent").textContent =
       (live ? "🟢 Agent 在线" : "⚪ Agent 未同步") + " · " + date(x.last_sync);
-    $("#detail").textContent = "agent-001 · 最近同步轮次 " + x.round_seq;
     const count = (k) =>
       live ? x.devices.filter((d) => d.enabled && d.status === k).length : "—";
     $("#stats").replaceChildren(

@@ -52,13 +52,12 @@ def init_logger() -> None:
     同时输出容器日志和按任务名轮转的本地日志
     """
     logger.remove()
-    logger.configure(extra={"round": "-"})
     options = {
         "level": os.getenv("LOG_LEVEL", "INFO"),
         "diagnose": False,
         "backtrace": False,
         "colorize": False,
-        "format": "{time:YYYY-MM-DD HH:mm:ss.SSS ZZ} | {level} | 轮次 {extra[round]} | {message}",
+        "format": "{time:YYYY-MM-DD HH:mm:ss.SSS ZZ} | {level} | {message}",
     }
     logger.add(sys.stdout, **options)
     logger.add(

@@ -115,7 +115,7 @@ class Wol:
             command_list=sync_result["devices"],
         )
         logger.success(
-            f"第 {round_seq} 轮全量同步成功，共 {len(device_dict)} 台，获准唤醒 {len(wake_jobs)} 台"
+            f"全量同步成功，共 {len(device_dict)} 台，获准唤醒 {len(wake_jobs)} 台"
         )
         wake_tasks = [
             WolDevice.wake_device(sdk=sdk, device=device, command=command, semaphore=semaphore)
@@ -147,12 +147,9 @@ class Wol:
         if not round_data.items() <= round_info.items() or not isinstance(
             round_info["round_seq"], int
         ):
-            raise ValueError("轮次信息错误")
-        with logger.contextualize(round=round_info["round_seq"]):
-            logger.debug(
-                f"轮次标识 {round_data['round_id']}，配置版本 {round_info['config_version']}"
-            )
-            await cls.sync_device_status(sdk=sdk, round_data=round_data, round_info=round_info)
+            raise ValueError("同步启动信息错误")
+        logger.debug(f"配置版本 {round_info['config_version']}")
+        await cls.sync_device_status(sdk=sdk, round_data=round_data, round_info=round_info)
 
     @classmethod
     async def run_agent(
@@ -170,7 +167,7 @@ class Wol:
             try:
                 await cls.run_round(sdk=sdk)
             except Exception as e:
-                message: str = f"本轮执行失败，异常原因：{e}"
+                message: str = f"同步执行失败，异常原因：{e}"
                 logger.exception(message)
-            logger.info(f"本轮结束，耗时 {monotonic() - started:.2f} 秒，等待 {interval} 秒")
+            logger.info(f"同步结束，耗时 {monotonic() - started:.2f} 秒，等待 {interval} 秒")
             await asyncio.sleep(interval)
