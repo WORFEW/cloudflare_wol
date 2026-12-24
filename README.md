@@ -1,8 +1,8 @@
-# CF WOL · 远程开机
+# Cloudflare WOL · 远程开机
 
 用手机浏览器查看家里电脑的在线状态，点击「开机」远程唤醒电脑。你需要一个 Cloudflare Worker 和一台留在家里、持续运行的 Linux 主机。家里无需固定公网 IP，也无需在路由器上配置端口转发。
 
-[系统设计](./完整设计文档.md) · [Worker 部署与 API](./cf/README.md) · [Agent 部署与日志](./wol_agent/README.md) · [Compose 配置](./wol_agent/docker-compose.yml)
+[系统设计](./完整设计文档.md) · [Worker 部署与 API](./cloudflare_worker/README.md) · [Agent 部署与日志](./wol_agent/README.md) · [Compose 配置](./wol_agent/docker-compose.yml)
 
 ## 工作原理
 
@@ -20,7 +20,7 @@ flowchart LR
 
 ## 部署前准备
 
-- **云端**：准备 Cloudflare 账号。下面以 GitHub 仓库部署为例，也可以按 [Wrangler 命令行部署说明](./cf/README.md#可选方案本地-wrangler-部署) 从本地发布。
+- **云端**：准备 Cloudflare 账号。下面以 GitHub 仓库部署为例，也可以按 [Wrangler 命令行部署说明](./cloudflare_worker/README.md#可选方案本地-wrangler-部署) 从本地发布。
 - **常开主机**：安装 Docker 和 Docker Compose，能访问 Worker，与目标电脑处于同一局域网广播域。当前 Agent 标识固定为 `agent-001`，每个控制台只运行一个 Agent。
 - **目标电脑**：在 BIOS/UEFI 和网卡设置中启用 Wake-on-LAN，确认关机后网卡仍可接收魔术包。允许来自 Agent 的 ICMP 回显，建议在路由器中为这块网卡保留固定的局域网 IP。
 
@@ -28,12 +28,12 @@ flowchart LR
 
 ## 第一步：部署云端控制台
 
-将整个仓库推送到 GitHub。在 [Cloudflare 控制台](https://dash.cloudflare.com/) 的 **Workers & Pages** 中创建 Worker，连接仓库并选择生产分支。构建设置与 [cf/wrangler.toml](./cf/wrangler.toml) 保持一致。
+将整个仓库推送到 GitHub。在 [Cloudflare 控制台](https://dash.cloudflare.com/) 的 **Workers & Pages** 中创建 Worker，连接仓库并选择生产分支。构建设置与 [cloudflare_worker/wrangler.toml](./cloudflare_worker/wrangler.toml) 保持一致。
 
 | 配置项      | 填写内容                |
 | ----------- | ----------------------- |
 | Worker 名称 | `home-wol-console`    |
-| 根目录      | `cf`                  |
+| 根目录      | `cloudflare_worker`   |
 | 构建命令    | 留空                    |
 | 部署命令    | `npx wrangler deploy` |
 
@@ -108,10 +108,10 @@ docker compose logs -f wol-agent
 | 显示检测异常                   | 查看 Agent 的检测警告，检查 Ping 权限和 `DEVICE_TIMEOUT` 是否足够完成整组检测                    |
 | 魔术包已发送，电脑仍未启动     | 核对网卡 MAC、广播地址和广播域，再检查主板唤醒设置及关机后的网卡供电                              |
 
-需要逐次查看 Ping 和 HTTP 耗时时，将 `LOG_LEVEL` 改为 `DEBUG` 并重新创建容器。更多排查命令见 [Worker 健康检查](./cf/README.md#常见问题) 和 [Agent 日志说明](./wol_agent/README.md#运行日志)。
+需要逐次查看 Ping 和 HTTP 耗时时，将 `LOG_LEVEL` 改为 `DEBUG` 并重新创建容器。更多排查命令见 [Worker 健康检查](./cloudflare_worker/README.md#常见问题) 和 [Agent 日志说明](./wol_agent/README.md#运行日志)。
 
 ## 更新与维护
 
-- **仅更新页面或 Worker**：将 `cf/` 的改动推送到已连接的生产分支，检查 Cloudflare 部署结果。
-- **更新 Agent 代码或依赖**：在源码的 `wol_agent/` 目录重新构建 `wol-agent:local`，或在部署配置所在目录执行 `docker compose up -d --force-recreate`
+- **仅更新页面或 Worker**：将 `cloudflare_worker/` 的改动推送到已连接的生产分支，检查 Cloudflare 部署结果。
+- **更新 Agent 代码或依赖**：在源码的 `wol_agent/` 目录重新构建 `wol-agent:local`，再在 Dockge 重新部署，或在部署配置所在目录执行 `docker compose up -d --force-recreate`。
 - **更换密钥**：更新 Worker 的 `TOKEN` 并部署，同步修改 Agent 配置并重新创建容器，最后用新密钥登录手机控制台。

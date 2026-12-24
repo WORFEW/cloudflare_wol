@@ -1,6 +1,6 @@
 # Linux 局域网 WOL Agent
 
-[项目首页](../README.md) · [云端部署](../cf/README.md) · [系统设计](../完整设计文档.md) · [Compose 配置](./docker-compose.yml)
+[项目首页](../README.md) · [云端部署](../cloudflare_worker/README.md) · [系统设计](../完整设计文档.md) · [Compose 配置](./docker-compose.yml)
 
 Agent 运行在常开的 Linux 主机上，主动向 Worker 同步设备状态，获得授权后在局域网发送魔术包。每个控制台只运行一个 Agent。目标电脑关机时，Agent 主机必须继续运行。
 
@@ -34,13 +34,13 @@ docker compose logs -f wol-agent
 
 ## 环境变量
 
-程序直接读取 Compose 的 `environment`，无需创建 `config.py` 或 `.env`。[.env.example](./.env.example) 仅供查阅。时间单位均为秒。
+程序直接读取 Compose 的 `environment`。[.env.example](./.env.example) 仅供查阅。时间单位均为秒。
 
 | 名称 | 默认值或要求 | 用途 |
 | --- | --- | --- |
 | `WORKER_URL` | 必填 | Worker 的 HTTPS 根地址，例如 `https://wol.example.com`，不要附加 `/api` |
 | `TOKEN` | 必填 | 与 Worker 运行时 Secret 和手机登录密钥一致，不加 `Bearer ` 前缀 |
-| `PROXY` | 留空直连 | 仅代理 Worker 请求，旧配置中的小写 `proxy` 请改为大写 |
+| `PROXY` | 留空直连 | 仅代理访问 Worker 的 HTTP 请求 |
 | `LOG_LEVEL` | `INFO` | 排查逐次 Ping 和 HTTP 耗时时使用 `DEBUG` |
 | `TZ` | `Asia/Shanghai` | 容器时区，影响日志时间 |
 | `MAX_CONCURRENCY` | 20 | 检测和唤醒阶段各自允许同时处理的设备数，正整数 |
@@ -83,7 +83,7 @@ INFO | 同步结束，耗时 4.80 秒，等待 10.0 秒
 
 ## 更新与停止
 
-- 只修改运行参数时，在 Dockge 重新部署，或在部署目录执行 `docker compose up -d --force-recreate`。旧配置中显式填写的 `POLL_INTERVAL: "5"` 会继续生效，如需改用新默认值请更新为 `"10"`。
+- 只修改运行参数时，在 Dockge 重新部署，或在部署目录执行 `docker compose up -d --force-recreate`。
 - 更新代码、依赖或 Dockerfile 后，在源码的 `wol_agent/` 目录重新构建镜像，再回到部署目录重建容器。
 - 命令行部署可在部署目录执行 `docker compose stop` 暂停，`docker compose start` 恢复，`docker compose down` 停止并移除容器。已保存在云端的设备配置不会因此清空。
 
@@ -91,7 +91,7 @@ INFO | 同步结束，耗时 4.80 秒，等待 10.0 秒
 
 `main.py` 调用 [任务入口](./tasks/run_wol_agent.py) 初始化日志和 HTTP 会话。[wol.py](./managements/wol_managements/wol.py) 组织调度与全量同步，[device.py](./managements/wol_managements/device.py) 执行单台检测、领取、发送与上报。`core/` 封装通用工具，`models/` 定义数据类型。
 
-在 Python 3.12 环境中从源码的 `wol_agent/` 目录执行以下命令。测试使用模拟检测和发送，跨端联调见 [Worker 测试](../cf/README.md#本地开发与测试)。
+在 Python 3.12 环境中从源码的 `wol_agent/` 目录执行以下命令。测试使用模拟检测和发送，跨端联调见 [Worker 测试](../cloudflare_worker/README.md#本地开发与测试)。
 
 ```sh
 python -m pip install -r requirements.txt
