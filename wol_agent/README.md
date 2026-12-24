@@ -1,6 +1,6 @@
 # Linux 局域网 WOL Agent
 
-[项目首页](../README.md) · [云端部署](../cloudflare_worker/README.md) · [系统设计](../完整设计文档.md) · [Compose 配置](./docker-compose.yml)
+[项目首页](../README.md) · [云端部署](../cloudflare_wol_console/README.md) · [系统设计](../完整设计文档.md) · [Compose 配置](./docker-compose.yml)
 
 Agent 运行在常开的 Linux 主机上，主动向 Worker 同步设备状态，获得授权后在局域网发送魔术包。每个控制台只运行一个 Agent。目标电脑关机时，Agent 主机必须继续运行。
 
@@ -91,7 +91,7 @@ INFO | 同步结束，耗时 4.80 秒，等待 10.0 秒
 
 `main.py` 调用 [任务入口](./tasks/run_wol_agent.py) 初始化日志和 HTTP 会话。[wol.py](./managements/wol_managements/wol.py) 组织调度与全量同步，[device.py](./managements/wol_managements/device.py) 执行单台检测、领取、发送与上报。`core/` 封装通用工具，`models/` 定义数据类型。
 
-在 Python 3.12 环境中从源码的 `wol_agent/` 目录执行以下命令。测试使用模拟检测和发送，跨端联调见 [Worker 测试](../cloudflare_worker/README.md#本地开发与测试)。
+在 Python 3.12 环境中从源码的 `wol_agent/` 目录执行以下命令。测试使用模拟检测和发送，跨端联调见 [Worker 测试](../cloudflare_wol_console/README.md#本地开发与测试)。
 
 ```sh
 python -m pip install -r requirements.txt

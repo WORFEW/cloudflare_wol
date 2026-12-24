@@ -4,7 +4,7 @@
 
 ## 通过 GitHub 和 Cloudflare 后台部署
 
-本项目把手机页面、API 和 Durable Object 一起部署到一个 Cloudflare Worker。整个仓库可以放在 GitHub，Cloudflare 只需在 `cloudflare_worker` 目录执行部署。局域网里的 [Python Agent](../wol_agent/README.md) 单独在 Linux 主机上运行。
+本项目把手机页面、API 和 Durable Object 一起部署到一个 Cloudflare Worker。整个仓库可以放在 GitHub，Cloudflare 只需在 `cloudflare_wol_console` 目录执行部署。局域网里的 [Python Agent](../wol_agent/README.md) 单独在 Linux 主机上运行。
 
 已有 Worker 时，直接查看第 2 步的「已有 Worker」或第 3 步的密钥设置。只更新代码时，参见[后续更新](#后续更新)。
 
@@ -14,7 +14,7 @@
 
 ```text
 仓库根目录/
-├── cloudflare_worker/
+├── cloudflare_wol_console/
 │   ├── public/             手机页面、样式和脚本
 │   ├── src/
 │   │   ├── index.js        Worker 入口与鉴权
@@ -40,7 +40,7 @@
 |---|---|
 | Worker 名称 | `home-wol-console`，必须和 [wrangler.toml](./wrangler.toml) 的 `name` 一致 |
 | 生产分支（Production branch） | `main`，如果仓库使用其他生产分支，请选择实际分支 |
-| 根目录（Root directory） | `cloudflare_worker`，即包含 `wrangler.toml` 的目录 |
+| 根目录（Root directory） | `cloudflare_wol_console`，即包含 `wrangler.toml` 的目录 |
 | 构建命令（Build command） | 留空，前端已是静态文件 |
 | 部署命令（Deploy command） | `npx wrangler deploy` |
 | 构建用 API Token | 使用 Cloudflare 自动生成的部署凭据 |
@@ -121,7 +121,7 @@ WHERE key = 'state';
 
 ## 后续更新
 
-- **更新 Worker 或页面**。将 `cloudflare_worker/` 的改动推送到已连接的生产分支，在 Worker 的构建记录中核对提交和部署结果。只更新云端时无需重建 Agent 镜像。
+- **更新 Worker 或页面**。将 `cloudflare_wol_console/` 的改动推送到已连接的生产分支，在 Worker 的构建记录中核对提交和部署结果。只更新云端时无需重建 Agent 镜像。
 - **更换密钥**。先在 Worker 中更新生产环境的 `TOKEN` 并部署，再修改 Dockge 的 `TOKEN`，重新创建容器。手机端用新密钥登录。
 - **更换域名**。新域名验证通过后，更新 Dockge 的 `WORKER_URL` 并重新创建容器。仅修改环境变量无需重新构建镜像。
 
@@ -129,7 +129,7 @@ WHERE key = 'state';
 
 | 现象 | 排查方法 |
 |---|---|
-| 构建找不到入口或 Wrangler 配置 | 检查生产分支是否包含 `cloudflare_worker/wrangler.toml`，整个仓库部署时根目录填 `cloudflare_worker` |
+| 构建找不到入口或 Wrangler 配置 | 检查生产分支是否包含 `cloudflare_wol_console/wrangler.toml`，整个仓库部署时根目录填 `cloudflare_wol_console` |
 | Worker 名称不匹配 | 对照后台名称和 `wrangler.toml` 中的 `name`，确认连接了正确项目 |
 | 能打开页面但登录返回 401 | 检查生产环境运行时 Secret 是否为大写 `TOKEN`，保存后是否部署，输入值是否多了空格或前缀 |
 | 登录成功但 Agent 未同步 | 查看 Dockge 日志，核对地址、密钥和代理。可在 Linux 服务器用下方命令检查健康接口 |
@@ -152,7 +152,7 @@ unset TOKEN
 已通过 GitHub 自动部署时可跳过。在安装 Node.js 和 npm 的电脑上，从仓库根目录执行以下命令。先确认当前 Cloudflare 账户和 Worker 名称正确。最后一条命令仅在首次设置或更换密钥时执行。
 
 ```sh
-cd cloudflare_worker
+cd cloudflare_wol_console
 npm ci
 npx wrangler login
 npm run deploy
@@ -192,7 +192,7 @@ curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
 
 ## 本地开发与测试
 
-在 `cloudflare_worker/` 目录执行以下命令。联调前请用同一终端的 `python` 安装 [Agent 依赖](../wol_agent/requirements.txt)。脚本启动临时本地 Worker，模拟 Ping 和 UDP，不向真实设备发包。
+在 `cloudflare_wol_console/` 目录执行以下命令。联调前请用同一终端的 `python` 安装 [Agent 依赖](../wol_agent/requirements.txt)。脚本启动临时本地 Worker，模拟 Ping 和 UDP，不向真实设备发包。
 
 ```sh
 npm ci
@@ -201,4 +201,4 @@ python -m pip install -r ../wol_agent/requirements.txt
 node integration.mjs
 ```
 
-需要在本地浏览器调试时，在 `cloudflare_worker/.dev.vars` 中配置测试用的 `TOKEN`，再执行 `npm run dev`。请勿提交该文件。
+需要在本地浏览器调试时，在 `cloudflare_wol_console/.dev.vars` 中配置测试用的 `TOKEN`，再执行 `npm run dev`。请勿提交该文件。
