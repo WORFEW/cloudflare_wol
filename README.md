@@ -15,17 +15,25 @@
 ## 一个 Agent 如何管理多台电脑
 
 ```mermaid
-flowchart LR
-    Phone["手机控制台"] -->|HTTPS| Worker["Cloudflare Worker"]
-    Worker --> Storage["Durable Object · SQLite"]
-    subgraph LAN["局域网 · 同一广播域"]
-        Agent["常开 Linux 主机 · Docker Agent"]
-        Agent -->|Ping| PC1["书房电脑 · 在线"]
-        Agent -->|Ping| PC2["客厅电脑 · 离线"]
-        Agent -->|Ping| PC3["工作站 · 离线"]
-        Agent -.->|按请求唤醒| PC3
-    end
-    Agent -->|HTTPS 主动轮询| Worker
+flowchart TB
+    Phone([手机控制台]) -->|查看状态 · 请求开机| Cloud("Cloudflare Worker<br/>Durable Object · SQLite")
+    Cloud <-->|主动轮询 · 上报状态| Agent("局域网 Agent<br/>并发 Ping · 按需唤醒")
+    Agent --> Study("书房电脑<br/>在线")
+    Agent --> Living("客厅电脑<br/>离线")
+    Agent -->|WOL| Work("工作站<br/>唤醒中")
+
+    classDef accent fill:#EFF6FF,stroke:#93C5FD,color:#1E40AF
+    classDef cloud fill:#FFF7ED,stroke:#FB923C,color:#9A3412
+    classDef agent fill:#1D4ED8,stroke:#1D4ED8,color:#FFFFFF
+    classDef online fill:#ECFDF5,stroke:#34D399,color:#065F46
+    classDef offline fill:#F1F5F9,stroke:#94A3B8,color:#475569
+    class Phone,Work accent
+    class Cloud cloud
+    class Agent agent
+    class Study online
+    class Living offline
+    linkStyle default stroke:#94A3B8,stroke-width:1.5px
+    linkStyle 4 stroke:#2563EB,stroke-width:2px
 ```
 
 - **集中查看**　Agent 并发检测所有已启用的电脑，控制台显示总数、在线数、离线数，以及每台电脑的最近检测时间。默认最多同时检测 20 台，超出的设备排队检测。
