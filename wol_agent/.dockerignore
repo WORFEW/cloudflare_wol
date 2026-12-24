@@ -1,9 +1,8 @@
 *
 !main.py
 !requirements.txt
-
-!config.py
-!services/
+!managements/
 !core/
+!tasks/
 !models/
 **/__pycache__

@@ -6,21 +6,32 @@ services:
     network_mode: host
     cap_add: [NET_RAW]
     environment:
-      # 在 Dockge 中填写以下两项，不要将真实密钥提交到仓库。
+      # 必填。填写 Worker 的 HTTPS 根地址，不加 /api 路径或查询参数。
       WORKER_URL: "https://your-worker.example.com"
+      # 必填。填写与 Worker 一致的密钥，不加 Bearer 前缀。请勿将真实密钥提交到仓库。
       TOKEN: ""
-      # 可选 HTTP 代理，例如 http://127.0.0.1:7890，留空或删除此项则直连。
-      proxy: ""
+      # 可选。仅用于访问 Worker，例如 http://127.0.0.1:7890。留空或删除此项则直连。
+      PROXY: ""
+      # 控制台和文件的日志级别。日常用 INFO，查看每次 Ping 和接口耗时用 DEBUG。
       LOG_LEVEL: "INFO"
+      # 容器时区，影响日志显示时间。Asia/Shanghai 表示北京时间。
       TZ: "Asia/Shanghai"
+      # 检测和唤醒两个阶段各自允许同时处理的最大设备数，填正整数。
       MAX_CONCURRENCY: "20"
-      # 超时和间隔均以秒为单位。
+      # 单次 Ping 等待回复的上限（秒），须大于 0。每台设备最多检测 4 次，成功即停止。
       PING_TIMEOUT: "1"
+      # 同一台设备两次 Ping 之间的等待时间（秒），可设为 0。
       PING_INTERVAL: "0.2"
+      # 单台设备整组检测的时间上限（秒），须大于 0。超时记为检测异常，跳过唤醒。
+      # 建议大于 4 × PING_TIMEOUT + 3 × PING_INTERVAL，为启动 Ping 进程留出余量。
       DEVICE_TIMEOUT: "10"
+      # 本轮检测、唤醒和上报结束后，到下一轮开始前的等待时间（秒），须大于 0。
       POLL_INTERVAL: "5"
+      # 每次 HTTP 请求的超时上限（秒），须大于 0。含首次最多尝试 3 次，重试间隔 3 秒。
       HTTP_TIMEOUT: "10"
+      # 每次领取授权后发送的魔术包数量，填正整数。
       WOL_PACKETS: "3"
+      # 同一次唤醒中相邻两个魔术包的发送间隔（秒），可设为 0。
       WOL_INTERVAL: "0.2"
     logging:
       driver: json-file

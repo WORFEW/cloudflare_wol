@@ -10,9 +10,10 @@ RUN set -eu; \
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements.txt
-COPY main.py config.py ./
-COPY services/ services/
+COPY main.py ./
 COPY core/ core/
+COPY tasks/ tasks/
+COPY managements/ managements/
 COPY models/ models/
 CMD ["python","-Bu","main.py"]
 
