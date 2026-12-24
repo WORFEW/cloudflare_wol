@@ -114,9 +114,7 @@ class Wol:
             result_list=result_list,
             command_list=sync_result["devices"],
         )
-        logger.success(
-            f"全量同步成功，共 {len(device_dict)} 台，获准唤醒 {len(wake_jobs)} 台"
-        )
+        logger.success(f"全量同步成功，共 {len(device_dict)} 台，获准唤醒 {len(wake_jobs)} 台")
         wake_tasks = [
             WolDevice.wake_device(sdk=sdk, device=device, command=command, semaphore=semaphore)
             for device, command in wake_jobs
@@ -164,7 +162,7 @@ class Wol:
         logger.info(f"局域网唤醒服务启动，轮询间隔 {interval} 秒")
         while True:
             started = monotonic()
-            logger.info("开始同步")
+            logger.info("开始执行同步")
             try:
                 await cls.run_round(sdk=sdk)
             except Exception as e:
