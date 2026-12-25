@@ -5,11 +5,11 @@ from time import monotonic
 
 from loguru import logger
 
+from core.cloudflare_sdk import CloudflareSDK
 from managements.wol_managements.device import WolDevice
 from models.device import Device
 from models.result import PingResult
 from models.round import Round, create_round
-from core.cloudflare_sdk import CloudflareSDK
 
 MAX_CONCURRENCY = int(os.getenv("MAX_CONCURRENCY", "20"))
 POLL_INTERVAL = float(os.getenv("POLL_INTERVAL", "10"))
@@ -88,7 +88,8 @@ class Wol:
         result_list = await asyncio.gather(*probe_tasks)
         status_counts = Counter(result["status"] for result in result_list)
         logger.info(
-            f"检测完成，在线 {status_counts['online']}，离线 {status_counts['offline']}，异常 {status_counts['unknown']}"
+            f"检测完成，在线 {status_counts['online']}，"
+            f"离线 {status_counts['offline']}，异常 {status_counts['unknown']}"
         )
 
         round_seq = round_info["round_seq"]
@@ -121,6 +122,8 @@ class Wol:
         ]
         wake_results = await asyncio.gather(*wake_tasks, return_exceptions=True)
         for (device, command), result in zip(wake_jobs, wake_results):
+            if isinstance(result, asyncio.CancelledError):
+                raise result
             if isinstance(result, Exception):
                 logger.error(
                     f"领取授权或上报失败，设备 {device['name']}，授权 {command['grant_id']}，原因 {result!r}",
@@ -164,8 +167,8 @@ class Wol:
             try:
                 async with CloudflareSDK.init_session() as session:
                     await cls.run_round(sdk=CloudflareSDK(session=session))
-            except Exception as e:
-                message: str = f"同步执行失败，异常原因：{e}"
+            except Exception as error:
+                message: str = f"同步执行失败，异常原因：{error}"
                 logger.exception(message)
             logger.info(f"同步结束，耗时 {monotonic() - started:.2f} 秒，等待 {interval} 秒")
             await asyncio.sleep(interval)

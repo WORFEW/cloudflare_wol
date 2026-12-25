@@ -3,11 +3,11 @@ import os
 
 from loguru import logger
 
-from models.device import Device
-from models.result import PingResult
 from core.cloudflare_sdk import CloudflareSDK
 from core.ping_tool import ping_once
 from core.wol_tool import send_magic_packets
+from models.device import Device
+from models.result import PingResult
 
 MAX_PING_ATTEMPTS = 4
 PING_INTERVAL = float(os.getenv("PING_INTERVAL", "0.2"))
@@ -86,7 +86,7 @@ class WolDevice:
                 raise ValueError("云端未确认授权")
             logger.info(f"{name} 已领取授权 {grant['grant_id']}，请求 {grant['request_id']}")
 
-            error_message = None
+            error_message: str | None = None
             try:
                 await asyncio.wait_for(send_magic_packets(device=device), timeout=10)
             except Exception as error:

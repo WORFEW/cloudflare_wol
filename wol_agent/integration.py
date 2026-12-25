@@ -7,9 +7,9 @@ from unittest.mock import patch
 import httpx
 from loguru import logger
 
+from core.cloudflare_sdk import CloudflareSDK
 from managements.wol_managements import device
 from managements.wol_managements.wol import Wol
-from core.cloudflare_sdk import CloudflareSDK
 
 
 async def get_device_status(

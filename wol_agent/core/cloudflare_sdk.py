@@ -44,11 +44,15 @@ class CloudflareSDK:
         根据环境变量创建访问 Worker 的 HTTP 会话
         :return: 由调用方负责关闭的异步 HTTP 会话
         """
+        base_url = os.getenv("WORKER_URL", "").rstrip("/")
+        token = os.getenv("TOKEN", "")
+        headers = {"Authorization": f"Bearer {token}"}
+        proxy = os.getenv("PROXY", "").strip() or None
         return httpx.AsyncClient(
-            base_url=os.getenv("WORKER_URL", "").rstrip("/"),
-            headers={"Authorization": "Bearer " + os.getenv("TOKEN", "")},
+            base_url=base_url,
+            headers=headers,
             timeout=HTTP_TIMEOUT,
-            proxy=os.getenv("PROXY", "").strip() or None,
+            proxy=proxy,
             trust_env=False,
         )
 
@@ -71,12 +75,16 @@ class CloudflareSDK:
         :return: Worker 返回的响应字典
         """
         started = monotonic()
+        method = "GET" if data is None else "POST"
+        url = f"/api/agent/{path}"
+        json_data = data
+
         # HTTPX 分阶段计时，外层超时限制单次请求的总时长。
         async with asyncio.timeout(HTTP_TIMEOUT):
             response = await self.session.request(
-                method="GET" if data is None else "POST",
-                url=f"/api/agent/{path}",
-                json=data,
+                method=method,
+                url=url,
+                json=json_data,
                 follow_redirects=False,
                 timeout=HTTP_TIMEOUT,
             )
