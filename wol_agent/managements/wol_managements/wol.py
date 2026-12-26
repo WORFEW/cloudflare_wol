@@ -34,12 +34,12 @@ class Wol:
         :param command_list: 云端返回的全量设备指令列表
         :return: 允许唤醒的设备与对应指令组成的二元组列表
         """
-        offline_device_ids = {
+        offline_device_ids: set[str] = {
             result["device_id"] for result in result_list if result["status"] == "offline"
         }
-        seen_device_ids = set()
-        grant_ids = set()
-        wake_jobs = []
+        seen_device_ids: set[str] = set()
+        grant_ids: set[str] = set()
+        wake_jobs: list[tuple[Device, dict]] = []
         for command in command_list:
             device_id = command["device_id"]
             if device_id in seen_device_ids or device_id not in device_dict:
@@ -80,13 +80,15 @@ class Wol:
         :param round_info: 云端返回的轮次序号、配置版本和设备列表
         """
         semaphore = asyncio.Semaphore(MAX_CONCURRENCY)
-        device_dict = {device["device_id"]: device for device in round_info["devices"]}
+        device_dict: dict[str, Device] = {
+            device["device_id"]: device for device in round_info["devices"]
+        }
         probe_tasks = [
             WolDevice.get_device_status(device=device, semaphore=semaphore)
             for device in device_dict.values()
         ]
-        result_list = await asyncio.gather(*probe_tasks)
-        status_counts = Counter(result["status"] for result in result_list)
+        result_list: list[PingResult] = await asyncio.gather(*probe_tasks)
+        status_counts: Counter[str] = Counter(result["status"] for result in result_list)
         logger.info(
             f"检测完成，在线 {status_counts['online']}，"
             f"离线 {status_counts['offline']}，异常 {status_counts['unknown']}"
@@ -109,7 +111,7 @@ class Wol:
         ):
             raise ValueError("同步未确认")
 
-        wake_jobs = cls.get_wake_jobs(
+        wake_jobs: list[tuple[Device, dict]] = cls.get_wake_jobs(
             round_data=round_data,
             device_dict=device_dict,
             result_list=result_list,
@@ -121,7 +123,7 @@ class Wol:
             for device, command in wake_jobs
         ]
         wake_results = await asyncio.gather(*wake_tasks, return_exceptions=True)
-        for (device, command), result in zip(wake_jobs, wake_results):
+        for (device, command), result in zip(wake_jobs, wake_results, strict=True):
             if isinstance(result, asyncio.CancelledError):
                 raise result
             if isinstance(result, Exception):
@@ -138,13 +140,13 @@ class Wol:
         检查云端健康状态，启动并执行一轮设备同步
         :param sdk: 本轮复用的 Worker 接口客户端
         """
-        health = await sdk.request(path="health")
+        health: dict = await sdk.request(path="health")
         health_keys = ("worker", "durable_objects", "status")
         if health.get("ready") is not True or any(health.get(key) != "ok" for key in health_keys):
             raise RuntimeError("云端健康检查未通过")
 
-        round_data = create_round()
-        round_info = await sdk.request(path="round/start", data=round_data)
+        round_data: Round = create_round()
+        round_info: dict = await sdk.request(path="round/start", data=round_data)
         if not round_data.items() <= round_info.items() or not isinstance(
             round_info["round_seq"], int
         ):
@@ -159,10 +161,10 @@ class Wol:
         """
         循环执行设备同步，每轮独立创建并关闭 HTTP 会话
         """
-        interval = POLL_INTERVAL
+        interval: float = POLL_INTERVAL
         logger.info(f"局域网唤醒服务启动，轮询间隔 {interval} 秒")
         while True:
-            started = monotonic()
+            started: float = monotonic()
             logger.info("开始执行同步")
             try:
                 async with CloudflareSDK.init_session() as session:

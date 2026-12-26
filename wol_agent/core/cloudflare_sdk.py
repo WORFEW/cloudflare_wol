@@ -6,6 +6,9 @@ import httpx
 from loguru import logger
 from tenacity import RetryCallState, retry, stop_after_attempt, wait_fixed
 
+AGENT_API_PREFIX = "/api/agent"
+HTTP_RETRY_WAIT = 3
+HTTP_MAX_ATTEMPTS = 3
 HTTP_TIMEOUT = float(os.getenv("HTTP_TIMEOUT", "10"))
 
 
@@ -46,7 +49,7 @@ class CloudflareSDK:
         """
         base_url = os.getenv("WORKER_URL", "").rstrip("/")
         token = os.getenv("TOKEN", "")
-        headers = {"Authorization": f"Bearer {token}"}
+        headers: dict[str, str] = {"Authorization": f"Bearer {token}"}
         proxy = os.getenv("PROXY", "").strip() or None
         return httpx.AsyncClient(
             base_url=base_url,
@@ -58,8 +61,8 @@ class CloudflareSDK:
 
     @retry(
         reraise=True,
-        wait=wait_fixed(3),
-        stop=stop_after_attempt(3),
+        wait=wait_fixed(HTTP_RETRY_WAIT),
+        stop=stop_after_attempt(HTTP_MAX_ATTEMPTS),
         before_sleep=log_retry,
     )
     async def request(
@@ -76,8 +79,8 @@ class CloudflareSDK:
         """
         started = monotonic()
         method = "GET" if data is None else "POST"
-        url = f"/api/agent/{path}"
-        json_data = data
+        url = f"{AGENT_API_PREFIX}/{path}"
+        json_data: dict | None = data
 
         # HTTPX 分阶段计时，外层超时限制单次请求的总时长。
         async with asyncio.timeout(HTTP_TIMEOUT):
@@ -91,7 +94,7 @@ class CloudflareSDK:
             response.raise_for_status()
             if response.status_code != 200:
                 raise ValueError(f"{path} HTTP {response.status_code}")
-            re_dict = response.json()
+            re_dict: dict = response.json()
             if not isinstance(re_dict, dict):
                 raise ValueError("接口响应格式错误")
             logger.debug(f"接口 {path} 成功，耗时 {(monotonic() - started) * 1000:.0f} 毫秒")

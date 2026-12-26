@@ -87,13 +87,6 @@ INFO | 同步结束，耗时 4.80 秒，等待 10.0 秒
 - 更新代码、依赖或 Dockerfile 后，在源码的 `wol_agent/` 目录重新构建镜像，再回到部署目录重建容器。
 - 命令行部署可在部署目录执行 `docker compose stop` 暂停，`docker compose start` 恢复，`docker compose down` 停止并移除容器。已保存在云端的设备配置不会因此清空。
 
-## 代码与测试
+## 代码结构
 
 `main.py` 调用 [任务入口](./tasks/run_wol_agent.py) 初始化日志和 HTTP 会话。[wol.py](./managements/wol_managements/wol.py) 组织调度与全量同步，[device.py](./managements/wol_managements/device.py) 执行单台检测、领取、发送与上报。`core/` 封装通用工具，`models/` 定义数据类型。
-
-在 Python 3.12 环境中从源码的 `wol_agent/` 目录执行以下命令。测试使用模拟检测和发送，跨端联调见 [Worker 测试](../cloudflare_wol_console/README.md#本地开发与测试)。
-
-```sh
-python -m pip install -r requirements.txt
-python -m unittest
-```

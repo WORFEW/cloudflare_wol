@@ -43,7 +43,11 @@ def validate_environment() -> None:
         POLL_INTERVAL,
         HTTP_TIMEOUT,
     )
-    if min(positive_values) <= 0 or min(WOL_INTERVAL, PING_INTERVAL) < 0:
+    non_negative_values = (
+        WOL_INTERVAL,
+        PING_INTERVAL,
+    )
+    if min(positive_values) <= 0 or min(non_negative_values) < 0:
         raise ValueError("轮询参数无效")
 
 
@@ -52,22 +56,28 @@ def init_logger() -> None:
     同时输出容器日志和按任务名轮转的本地日志
     """
     logger.remove()
-    options = {
-        "level": os.getenv("LOG_LEVEL", "INFO"),
-        "diagnose": False,
-        "backtrace": False,
-        "colorize": False,
-        "format": "{time:YYYY-MM-DD HH:mm:ss.SSS ZZ} | {level} | {message}",
-    }
-    logger.add(sys.stdout, **options)
+    log_level = os.getenv("LOG_LEVEL", "INFO")
+    log_format = "{time:YYYY-MM-DD HH:mm:ss.SSS ZZ} | {level} | {message}"
     logger.add(
-        BASE_DIR / "logs" / f"{TASK_NAME}.log",
+        sink=sys.stdout,
+        level=log_level,
+        diagnose=False,
+        backtrace=False,
+        colorize=False,
+        format=log_format,
+    )
+    logger.add(
+        sink=BASE_DIR / "logs" / f"{TASK_NAME}.log",
         encoding="utf-8",
         rotation="100 MB",
         retention=3,
         compression="gz",
         enqueue=True,
-        **options,
+        level=log_level,
+        diagnose=False,
+        backtrace=False,
+        colorize=False,
+        format=log_format,
     )
 
 

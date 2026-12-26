@@ -13,7 +13,7 @@ async def ping_once(
     :return: 收到回显时返回 True，无响应时返回 False，执行异常时抛出异常
     """
     timeout = PING_TIMEOUT
-    process = await asyncio.create_subprocess_exec(
+    process: asyncio.subprocess.Process = await asyncio.create_subprocess_exec(
         "ping",
         "-4",
         "-n",
@@ -26,7 +26,7 @@ async def ping_once(
         stderr=asyncio.subprocess.DEVNULL,
     )
     try:
-        exit_code = await asyncio.wait_for(process.wait(), timeout=timeout + 1)
+        exit_code: int = await asyncio.wait_for(process.wait(), timeout=timeout + 1)
     finally:
         if process.returncode is None:
             try:

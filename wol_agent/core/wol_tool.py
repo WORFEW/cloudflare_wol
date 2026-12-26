@@ -16,7 +16,7 @@ def format_magic_packet(
     :param mac: 目标网卡的 MAC 地址
     :return: 由 6 个同步字节和 16 份网卡地址组成的字节串
     """
-    mac_bytes = bytes.fromhex(mac.replace(":", ""))
+    mac_bytes: bytes = bytes.fromhex(mac.replace(":", ""))
     if len(mac_bytes) != 6:
         raise ValueError("网卡地址无效")
     return b"\xff" * 6 + mac_bytes * 16
@@ -29,8 +29,8 @@ async def send_magic_packets(
     按配置的次数和间隔广播魔术包
     :param device: 包含 MAC 地址、广播地址和端口的设备信息
     """
-    packet = format_magic_packet(mac=device["mac"])
-    address = (device["broadcast"], device["port"])
+    packet: bytes = format_magic_packet(mac=device["mac"])
+    address: tuple[str, int] = (device["broadcast"], device["port"])
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
         sock.setblocking(False)

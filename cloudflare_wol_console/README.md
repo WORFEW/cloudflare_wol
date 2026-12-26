@@ -196,15 +196,6 @@ curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
 - 第三次授权后再观察 120 秒。后续检测在线则完成，观察期满且确认离线才失败，检测异常则继续等待。一次授权默认发送 3 个包，与最多 3 次授权分开计数。
 - 轮次和配置版本由云端校验。完整请求示例及重复提交处理见 [系统设计](../完整设计文档.md)。
 
-## 本地开发与测试
+## 本地开发
 
-在 `cloudflare_wol_console/` 目录执行以下命令。联调前请用同一终端的 `python` 安装 [Agent 依赖](../wol_agent/requirements.txt)。脚本启动临时本地 Worker，模拟 Ping 和 UDP，不向真实设备发包。
-
-```sh
-npm ci
-npm test
-python -m pip install -r ../wol_agent/requirements.txt
-node integration.mjs
-```
-
-需要在本地浏览器调试时，在 `cloudflare_wol_console/.dev.vars` 中配置测试用的 `TOKEN`，再执行 `npm run dev`。请勿提交该文件。
+在 `cloudflare_wol_console/` 目录执行 `npm ci` 安装依赖。需要在本地浏览器调试时，在 `.dev.vars` 中配置本地使用的 `TOKEN`，再执行 `npm run dev`。请勿提交该文件。

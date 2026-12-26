@@ -10,6 +10,7 @@ from models.device import Device
 from models.result import PingResult
 
 MAX_PING_ATTEMPTS = 4
+WOL_SEND_TIMEOUT = 10
 PING_INTERVAL = float(os.getenv("PING_INTERVAL", "0.2"))
 DEVICE_TIMEOUT = float(os.getenv("DEVICE_TIMEOUT", "10"))
 
@@ -75,27 +76,30 @@ class WolDevice:
         :param command: 通过本轮校验的唤醒指令，包含请求编号和授权编号
         :param semaphore: 限制并发唤醒设备数量的信号量
         """
-        grant = {
+        grant: dict[str, str] = {
             key: command[key]
             for key in ("agent_id", "round_id", "device_id", "request_id", "grant_id")
         }
         name = device["name"]
         async with semaphore:
-            claim = await sdk.request(path="claim", data=grant)
+            claim: dict = await sdk.request(path="claim", data=grant)
             if claim.get("allowed") is not True or claim.get("grant_id") != grant["grant_id"]:
                 raise ValueError("云端未确认授权")
             logger.info(f"{name} 已领取授权 {grant['grant_id']}，请求 {grant['request_id']}")
 
             error_message: str | None = None
             try:
-                await asyncio.wait_for(send_magic_packets(device=device), timeout=10)
+                await asyncio.wait_for(
+                    send_magic_packets(device=device),
+                    timeout=WOL_SEND_TIMEOUT,
+                )
             except Exception as error:
                 error_message = repr(error)[:150]
                 logger.error(f"{name} 魔术包发送失败，{error_message}")
             else:
                 logger.info(f"{name} 魔术包已发送，等待后续检测确认开机")
 
-            report = await sdk.request(
+            report: dict = await sdk.request(
                 path="wol-report",
                 data={
                     **grant,
